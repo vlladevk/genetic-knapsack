@@ -392,6 +392,8 @@ lowest mean of both (red frame): α = 1, β = 1, k = 30, the best ant of the ite
 
 ![Diversity of ACO and GA, n = 100](docs/images/zadanie-3/diversity_mknapcb1-0.png)
 
+![Diversity of ACO and GA, n = 50](docs/images/zadanie-3/diversity_mknap1-6.png)
+
 **The ant colony is better on both instances.** The difference is significant after the
 Holm correction. On n = 100 **every** run of ACO is better than **every** run of GA
 (A₁₂ = 1.00, U = 900 of 900 pairs): 0.24 % vs 3.90 %, 16 times closer to the optimum.
@@ -417,10 +419,27 @@ the estimate of task 2 was too optimistic, one more reason for 30 runs.
   them and crossover mixes whole blocks of genes. The colony keeps one number per item,
   learned from all knapsacks of all iterations, and builds every new knapsack from
   scratch: a statistical model of a good knapsack, not a set of examples.
-- **Diversity.** The GA loses diversity early: after ~500 evaluations two individuals
-  differ in only ~13 % of the items, so crossover has little to mix and mutation does the
-  search alone. The colony stays near 35 % for the first ~400 knapsacks and above 25 % up
-  to ~1 000 (all τ start at τ_max), and keeps ~13–15 % to the end (τ_min).
+- **When diversity is lost.** Diversity = mean share of items in which two solutions of
+  one generation / iteration differ. What matters is not how much of it is left at the
+  end, but **when** it is lost:
+  - the GA loses it **at once**, through selection: from 50 % (random bits) to ~15 % within
+    the first ~500–1 000 evaluations, on n = 100 before every run has even one feasible
+    solution. After that crossover has little to mix and mutation does the search alone;
+  - the colony loses it **later**, through pheromone: all τ start at τ_max, so for the
+    first ~300–400 knapsacks the ants choose by η only (~35 %, not 50 %: η already makes
+    them prefer the same good items). τ changes by the share ρ per iteration, so the
+    good and the bad items separate only after ~1/ρ iterations (an unused item falls
+    from τ_max to τ_max / 10 after ~22 iterations, ~660 knapsacks with k = 30); this is
+    where diversity falls and where the gap falls fastest. Series R shows it: a larger ρ
+    moves both earlier.
+
+  At the end the instances differ. On **n = 50** the colony **converges**: two ants differ
+  in ~4 % of the items (~2 items), less than the GA (~14 %, ~7 items), and the knapsack
+  it converged to is 0.14 % from the optimum. On **n = 100** it does not finish
+  converging: ~13 % (~13 items) vs ~10 % of the GA, because near the optimum there are
+  several almost equally good knapsacks and the best ant of the iteration switches between
+  them. So more diversity at the end is not better in itself: the GA keeps ~10–14 %, but
+  it is noise of mutation around a worse place.
 - **Stability.** The spread of the GA (std 250–300) is 20 times larger than that of the
   colony (13–15). The GA can find the optimum by luck (3 of 30 runs on n = 50), but it
   also has very bad runs (8.6 %); the colony gives almost the same knapsack in every run.
