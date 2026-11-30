@@ -1,13 +1,16 @@
 # mkp-metaheuristics
 
-Genetic algorithm for the **multidimensional knapsack problem** (MKP,
-*wielowymiarowy problem plecakowy*), written without external libraries.
+Genetic algorithm and ant colony optimization for the **multidimensional knapsack
+problem** (MKP, *wielowymiarowy problem plecakowy*), written without external libraries.
 Course: *Techniki inteligencji obliczeniowej*, PWr.
 
 - **Task 1** (tag `zadanie-1`): basic GA, see [Task 1](#task-1-experiments).
 - **Task 2** (branch `zadanie-2`): elitism, two more selections, two more crossovers,
   inversion mutation, and research on the best combination, see
   [Task 2](#task-2-extended-genetic-algorithm).
+- **Task 3** (branch `zadanie-3`): the same problem solved by an ant colony (MAX-MIN Ant
+  System), tuning of its parameters and a comparison with the GA, see
+  [Task 3](#task-3-ant-colony-vs-genetic-algorithm).
 
 ## Problem
 
@@ -40,9 +43,12 @@ pl.pwr.tio.mkp
 ├── engine/      Engine (main loop, elitism, stream of generations), EvolutionResult
 ├── knapsack/    Item, KnapsackInstance, CsvInstanceReader, KnapsackCodec,
 │                KnapsackProblem, Penalty, LinearPenalty, DeathPenalty
+├── colony/      Task, Partial, Ant, Roulette, Pheromone, Reinforcement, AntColony,
+│                Iteration, Solution, ColonySettings     (independent of the knapsack)
+├── knapsack/    + KnapsackTask: the knapsack as seen by the ants
 ├── experiment/  ExperimentPlan (task 1), TaskTwoPlan (task 2), RunConfig,
 │                SelectionType, CrossoverType, MutationType, ExperimentRunner,
-│                SummaryTable, Plots
+│                SummaryTable, Plots; TaskThreePlan, TaskThreeRunner, ColonyConfig (task 3)
 └── Main
 ```
 
@@ -58,14 +64,14 @@ java -cp target/classes pl.pwr.tio.mkp.Main
 
 or run `Main` from the IDE (working directory = project root).
 
-`Main` solves the toy example, runs the experiments of task 2 (10 runs each, seeds 1..10)
-on `mknap1-6` (n = 50, m = 5) and `mknapcb1-0` (n = 100, m = 5), prints a summary and
-calls `scripts/plots2.py`. Results go to `results/zadanie-2/<instance>/`:
-`history.csv`, `runs.csv`, `summary.csv`, `summary.md`, `plots/*.png`.
-About 2 minutes for 1 580 runs.
+`Main` solves the toy example, runs the experiments of task 3 on `mknap1-6` (n = 50, m = 5)
+and `mknapcb1-0` (n = 100, m = 5) and calls `scripts/plots3.py`. Results go to
+`results/zadanie-3/`: `tuning/<instance>/` and `final/<instance>/` (`history.csv`,
+`runs.csv`), `summary.md`, `plots/*.png`. About 12 minutes for 900 runs (12 threads).
 
-`--zadanie-1` runs the experiments of task 1 instead, into `results/<instance>/`, with
-`scripts/plots.py`.
+`--zadanie-2` runs the experiments of task 2 instead (`results/zadanie-2/`,
+`scripts/plots2.py`, about 2 minutes); `--zadanie-1` those of task 1 (`results/`,
+`scripts/plots.py`).
 
 Then all plots open in one window (arrow keys switch between them); the program ends
 when the window is closed.
@@ -251,6 +257,175 @@ Conclusions:
   as good as the best one on n = 50 (0.55 % vs 0.60 %, not significant). Its best run is
   1.6 % (n = 100) and 0.08 % (n = 50) from the optimum, but the optimum itself was still
   not reached.
+
+## Task 3: ant colony vs genetic algorithm
+
+### Method: MAX-MIN Ant System
+
+An ant builds a knapsack item by item. From the items that still fit into **every**
+constraint it picks one with the roulette, with the chance
+
+  p_j ~ τ_j^α · η_j^β
+
+- **τ_j, pheromone**: memory of the colony, how often item j was in good knapsacks
+  (an array of n numbers, `Pheromone`);
+- **η_j, desirability**: value / relative weight, relative weight = Σ_i w_ij / C_i, the
+  share of the knapsack the item takes (`KnapsackTask`);
+- α and β: how much the ant trusts the memory and the desirability.
+
+The ant stops when nothing fits, so **every knapsack is feasible** and full: no penalty is
+needed (the GA needs one because crossover and mutation change bits blindly).
+
+After every iteration of k ants: **evaporation** τ_j ← (1 − ρ) τ_j for every item, then
+**reinforcement** τ_j ← τ_j + 1 for the items of the best knapsack of the iteration. As in
+MAX-MIN Ant System (Stützle, Hoos 2000) every τ stays between τ_min and τ_max = 1 / ρ (the
+level where evaporation equals the deposit) and starts at τ_max, so the first iterations
+explore and no item is ever forgotten for good. The answer is the best knapsack of all
+iterations.
+
+The package `colony/` knows nothing about the knapsack: it sees only parts 0..n−1, their
+desirability and whether a part can be added (`Task`, `Partial`). The knapsack plugs in
+through `KnapsackTask`, as it plugs into the GA through `KnapsackProblem`.
+
+| What | Class | PR |
+|---|---|---|
+| Ant colony, knapsack for the ants, tests on the toy example | `colony/`, `KnapsackTask` | [#11](../../pull/11) |
+| Experiments, plots, statistical tests | `TaskThreePlan`, `TaskThreeRunner`, `scripts/plots3.py` | [#12](../../pull/12) |
+| This report, [statistics](docs/statistics.md) | | [#13](../../pull/13) |
+
+All changes since task 2: [`zadanie-2...zadanie-3`](../../compare/zadanie-2...zadanie-3).
+
+### Experiments
+
+Every run has the budget of the final series of task 2: **50 040 knapsacks built**
+(fitness evaluations), so iterations = 50 040 / k. Base: k = 20, α = 1, β = 2, ρ = 0.1,
+τ_min = τ_max / 100, the best ant of the iteration reinforces.
+
+| Series | What changes (10 runs each) |
+|---|---|
+| K | number of ants k ∈ {10, 20, 30, 60} |
+| A | α ∈ {0, 0.5, 1, 2} |
+| B | β ∈ {0, 1, 2, 5} |
+| R | evaporation ρ ∈ {0.02, 0.05, 0.1, 0.2} |
+| M | τ_min / τ_max ∈ {0, 0.001, 0.01, 0.1} |
+| D | who reinforces: best of the iteration, best so far, 3 best of the iteration (3/6, 2/6, 1/6) |
+| G | every combination of α ∈ {0.5, 1}, β ∈ {1, 2}, k ∈ {20, 30}, best of the iteration / so far |
+| Z | final: the best of G vs the GA of task 2 (tournament + elite, two-point, bit-flip 1/n, P = 30), **30 runs each** |
+
+Why series G: the two instances preferred different values of α, β, k and D, and task 2
+showed that the best values taken one at a time need not be the best together.
+The winner of G is the combination with the lowest mean gap of the two instances.
+
+How the winner of the final is decided (Mann–Whitney U test, A₁₂, Holm correction, why not
+a t-test, what H₀ and H₁ are): [`docs/statistics.md`](docs/statistics.md).
+
+### Results of the tuning
+
+Gap, % (mean of 10 runs), `mknap1-6` (n = 50) / `mknapcb1-0` (n = 100); base in bold:
+
+| Series | Values | n = 50 | n = 100 |
+|---|---|---|---|
+| K: ants | 10 / **20** / 30 / 60 | 0.35 / **0.31** / 0.17 / 0.17 | 0.21 / **0.14** / 0.25 / 0.22 |
+| A: α | 0 / 0.5 / **1** / 2 | 0.41 / 0.18 / **0.31** / 0.43 | 6.81 / 2.32 / **0.14** / 0.83 |
+| B: β | 0 / 1 / **2** / 5 | 0.49 / 0.19 / **0.31** / 0.66 | 1.15 / 0.29 / **0.14** / 0.26 |
+| R: ρ | 0.02 / 0.05 / **0.1** / 0.2 | 0.24 / 0.27 / **0.31** / 0.20 | 0.21 / 0.16 / **0.14** / 0.25 |
+| M: τ_min / τ_max | 0 / 0.001 / **0.01** / 0.1 | 0.43 / 0.42 / **0.31** / 0.27 | 0.25 / 0.30 / **0.14** / 1.36 |
+| D: reinforces | **iteration best** / best so far / ranked | **0.31** / 0.08 / 0.44 | **0.14** / 0.55 / 0.22 |
+| G: best combination | α = 1, β = 1, k = 30, iteration best | 0.10 | 0.23 |
+
+![Tuning of the ant colony, n = 100](docs/images/zadanie-3/tuning_mknapcb1-0.png)
+
+- **Pheromone matters most (α).** With α = 0 the ants do not learn: every iteration is a
+  new random greedy construction, 6.8 % on n = 100. With α = 2 they learn too fast: the
+  colony finds its best knapsack after ~8 000 solutions and stays there (0.83 %). α = 1
+  balances the two.
+- **Desirability is needed (β).** With β = 0 the first ants choose almost at random and the
+  colony needs many iterations to find the good items (1.15 %). β = 5 is nearly greedy:
+  the best start of all, but little exploration later. β = 1–2 is best.
+- **The floor τ_min protects from stagnation.** Without it (0 or 0.001) the colony finds its
+  best value early (after ~1 000–2 400 solutions on n = 50) and then stops improving: the
+  unused items are forgotten. A too high floor (0.1) keeps choosing bad items and does not
+  converge on n = 100 (1.36 %).
+- **Best so far is greedy.** On n = 50 all 10 runs with "best so far" ended in the same
+  knapsack (std 0, gap 0.08 %), on n = 100 it gets stuck (0.55 %). The best ant of the
+  iteration changes from iteration to iteration and keeps the search moving.
+- **k and ρ matter less**: all values within 0.14–0.35 %, mostly within the random spread
+  of 10 runs. They trade the number of iterations against the number of ants per
+  iteration and the speed of learning.
+- **The instances disagree**, as in task 2: the smaller one likes less pheromone and a
+  greedier reinforcement, the larger one the opposite. Series G picks
+  α = 1, β = 1, k = 30, iteration best.
+
+### Final: ant colony vs genetic algorithm
+
+30 runs each, budget 50 040, the same instances and seeds 1..30:
+
+| Instance | Method | Mean gap, % | Median | Best run | Worst run | Std of the value |
+|---|---|---|---|---|---|---|
+| n = 50 | **ACO** | **0.14** | 0.14 | 0 (optimum, 1 run) | 0.54 | 14.6 |
+| n = 50 | GA | 0.80 | 0.57 | 0 (optimum, 3 runs) | 8.62 | 250.7 |
+| n = 100 | **ACO** | **0.24** | 0.28 | 0.16 | 0.32 | 13.2 |
+| n = 100 | GA | 3.90 | 3.77 | 1.72 | 7.38 | 298.7 |
+
+| Instance | Shapiro–Wilk p (ACO / GA) | Mann–Whitney p | Holm p | A₁₂ |
+|---|---|---|---|---|
+| n = 50 | < 0.0001 / < 0.0001 | 0.000016 | 0.000016 | 0.82 (large) |
+| n = 100 | < 0.0001 / 0.20 | < 10⁻⁶ | < 10⁻⁶ | 1.00 (large) |
+
+![ACO vs GA, n = 100](docs/images/zadanie-3/final_mknapcb1-0.png)
+
+![ACO vs GA, n = 50](docs/images/zadanie-3/final_mknap1-6.png)
+
+![Diversity of ACO and GA, n = 100](docs/images/zadanie-3/diversity_mknapcb1-0.png)
+
+**The ant colony is better on both instances.** The difference is significant after the
+Holm correction. On n = 100 **every** run of ACO is better than **every** run of GA
+(A₁₂ = 1.00, U = 900 of 900 pairs): 0.24 % vs 3.90 %, 16 times closer to the optimum.
+On n = 50 a run of ACO is better than a run of GA in 82 % of the pairs.
+
+Normality is rejected by Shapiro–Wilk in three of the four samples, so the comparison uses
+the Mann–Whitney U test and not the t-test (see [statistics](docs/statistics.md)).
+
+The GA of task 2 has here 3.90 % on n = 100, not 3.31 % as in task 2. Its seeds 1..10 give
+exactly 3.31 % again (the code did not change); seeds 11..30 are less lucky. With 10 runs
+the estimate of task 2 was too optimistic, one more reason for 30 runs.
+
+### Why the ant colony is better
+
+- **Constraints.** Every knapsack of an ant is feasible and full. The GA works with
+  infeasible chromosomes: on n = 100 it needs ~600 evaluations before every run has even
+  one feasible solution, and the penalty, not the value, steers that part of the search.
+- **Knowledge of the problem.** η tells the ants from the first iteration which items are
+  worth their weight; the GA starts from random bits and learns this only through
+  selection. The first knapsacks of the colony are about 15 % below the optimum, the
+  first feasible ones of the GA about 23 %.
+- **What is remembered.** The GA keeps 30 knapsacks; a good item survives only inside
+  them and crossover mixes whole blocks of genes. The colony keeps one number per item,
+  learned from all knapsacks of all iterations, and builds every new knapsack from
+  scratch: a statistical model of a good knapsack, not a set of examples.
+- **Diversity.** The GA loses diversity early: after ~500 evaluations two individuals
+  differ in only ~13 % of the items, so crossover has little to mix and mutation does the
+  search alone. The colony stays near 35 % for the first ~400 knapsacks and above 25 % up
+  to ~1 000 (all τ start at τ_max), and keeps ~13–15 % to the end (τ_min).
+- **Stability.** The spread of the GA (std 250–300) is 20 times larger than that of the
+  colony (13–15). The GA can find the optimum by luck (3 of 30 runs on n = 50), but it
+  also has very bad runs (8.6 %); the colony gives almost the same knapsack in every run.
+
+Limits of the comparison:
+
+- It is not a comparison of "ants" and "genes" in general. The colony uses knowledge of
+  the problem (η) and builds only feasible solutions; the GA of tasks 1–2 has neither.
+  A GA with a repair operator and a greedy start (Chu, Beasley 1998) is one of the best
+  known methods for the MKP and would be much closer.
+- Equal budget of evaluations, not equal time: an ant does more work than one evaluation
+  of a chromosome (at every step it checks which items still fit). A run of the colony
+  takes ~3–6 s, a run of the GA well under a second.
+- Two instances, 10 runs in the tuning: the tuned parameters may be a little overfitted.
+  On n = 100 the base configuration alone was as good (0.14 % in the tuning); the choice
+  in G was made for both instances together.
+- The colony did not reach the optimum on n = 100 in any of the 30 final runs either; it
+  stops 0.16–0.32 % below it. A local search after each iteration (the usual next step
+  of ACO) would be the way to close this gap.
 
 ## License
 
