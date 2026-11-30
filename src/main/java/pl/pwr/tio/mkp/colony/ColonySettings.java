@@ -21,4 +21,36 @@ public record ColonySettings(
                 + alpha + ", " + beta);
         }
     }
+
+    // copies with one parameter changed, for the experiments
+
+    public ColonySettings withAnts(final int value) {
+        return new ColonySettings(value, this.alpha, this.beta, this.evaporation, this.floor,
+            this.reinforcement);
+    }
+
+    public ColonySettings withAlpha(final double value) {
+        return new ColonySettings(this.ants, value, this.beta, this.evaporation, this.floor,
+            this.reinforcement);
+    }
+
+    public ColonySettings withBeta(final double value) {
+        return new ColonySettings(this.ants, this.alpha, value, this.evaporation, this.floor,
+            this.reinforcement);
+    }
+
+    public ColonySettings withEvaporation(final double value) {
+        return new ColonySettings(this.ants, this.alpha, this.beta, value, this.floor,
+            this.reinforcement);
+    }
+
+    public ColonySettings withFloor(final double value) {
+        return new ColonySettings(this.ants, this.alpha, this.beta, this.evaporation, value,
+            this.reinforcement);
+    }
+
+    public ColonySettings withReinforcement(final Reinforcement value) {
+        return new ColonySettings(this.ants, this.alpha, this.beta, this.evaporation,
+            this.floor, value);
+    }
 }
