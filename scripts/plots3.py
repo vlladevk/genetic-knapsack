@@ -142,9 +142,9 @@ def tuning_plot(history, optimum, name, out):
         data = history[history["series"] == series]
         for idx, label in enumerate(dict.fromkeys(data["label"])):
             grid, gaps = mean_gap(data[data["label"] == label], optimum)
-            width = 2.4 if label == BASE[series] else 1.4
+            base = label == BASE[series]
             ax.plot(grid, gaps.mean(axis=1), color=SERIES_COLORS[idx % len(SERIES_COLORS)],
-                    linewidth=width, label=label)
+                    linewidth=2.4 if base else 1.4, label=f"{label} (base)" if base else label)
         ax.set_xscale("log")
         ax.set_yscale("log")
         style(ax, title, "solutions built", "mean gap, %")
@@ -152,9 +152,11 @@ def tuning_plot(history, optimum, name, out):
     for ax in axes.flat:
         log_ticks(ax, *ax.get_ylim())
         log_x_ticks(ax)
-    fig.suptitle(f"{name}: tuning of the ant colony, 10 runs each, base drawn thicker "
-                 f"(gap below {GAP_FLOOR} % drawn at {GAP_FLOOR} %)", color=INK, x=0.01,
-                 ha="left")
+    fig.suptitle(f"{name}: tuning of the ant colony, 10 runs each. In every panel only one "
+                 f"parameter changes, the others stay at the base (thick line):\n"
+                 f"k = 20 ants, alpha = 1, beta = 2, rho = 0.1, tau_min = tau_max / 100, "
+                 f"the best ant of the iteration reinforces. Gap below {GAP_FLOOR} % is drawn "
+                 f"at {GAP_FLOOR} %.", color=INK, x=0.01, ha="left")
     fig.tight_layout()
     save(fig, out / f"tuning_{name}.png", dpi=120)
 
