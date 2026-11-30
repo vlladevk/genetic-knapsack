@@ -5,12 +5,16 @@ Usage: python scripts/plots3.py <results-dir> [--no-show]
 <results-dir> is results/zadanie-3 with tuning/<instance>/ and final/<instance>/, each with
 history.csv and runs.csv. Writes:
   summary.md                          tables of every series and the statistical tests
-  plots/tuning_<instance>.png         mean gap to the optimum during the run, one panel per
+  plots/, numbered in the order of the presentation (parameters, choice, comparison, why):
+  01_tuning_mknapcb1-0.png, 02_tuning_mknap1-6.png
+                                      mean gap to the optimum during the run, one panel per
                                       parameter of the ant colony (log-log)
-  plots/final_<instance>.png          ACO vs GA: convergence and the gap of every run
-  plots/diversity_<instance>.png      ACO vs GA: how different the solutions are
-  plots/tuning_grid.png               series G: mean gap of every combination of alpha, beta,
+  03_tuning_grid.png                  series G: mean gap of every combination of alpha, beta,
                                       k and who reinforces, per instance and both together
+  04_final_mknapcb1-0.png, 05_final_mknap1-6.png
+                                      ACO vs GA: convergence and the gap of every run
+  06_diversity_mknapcb1-0.png, 07_diversity_mknap1-6.png
+                                      ACO vs GA: how different the solutions are
 The tests are explained in docs/statistics.md.
 
 Then all plots are shown in one window (arrow keys switch between them).
@@ -48,6 +52,15 @@ BASE = {"K-ants": "k=20", "A-alpha": "alpha=1.0", "B-beta": "beta=2.0",
 GAP_FLOOR = 0.01
 ALPHA = 0.05
 POINTS = 200
+# file names in the order of the presentation; the larger instance first in every pair
+ORDER = ["tuning_mknapcb1-0", "tuning_mknap1-6", "tuning_grid", "final_mknapcb1-0",
+         "final_mknap1-6", "diversity_mknapcb1-0", "diversity_mknap1-6"]
+
+
+def numbered(stem):
+    """'final_mknap1-6' -> '05_final_mknap1-6.png'; unknown names go to the end."""
+    position = ORDER.index(stem) + 1 if stem in ORDER else len(ORDER) + 1
+    return f"{position:02d}_{stem}.png"
 
 
 def gap(best, optimum):
@@ -158,7 +171,7 @@ def tuning_plot(history, optimum, name, out):
                  f"the best ant of the iteration reinforces. Gap below {GAP_FLOOR} % is drawn "
                  f"at {GAP_FLOOR} %.", color=INK, x=0.01, ha="left")
     fig.tight_layout()
-    save(fig, out / f"tuning_{name}.png", dpi=120)
+    save(fig, out / numbered(f"tuning_{name}"), dpi=120)
 
 
 def grid_heatmap(ranking, out):
@@ -194,7 +207,7 @@ def grid_heatmap(ranking, out):
     fig.suptitle("Series G: every combination, 10 runs each; yellow = closer to the optimum, dark = further; "
                  "red frame = chosen for the final", color=INK, x=0.01, ha="left")
     fig.tight_layout()
-    save(fig, out / "tuning_grid.png", dpi=120)
+    save(fig, out / numbered("tuning_grid"), dpi=120)
 
 
 def final_plot(history, runs, optimum, name, out):
@@ -228,7 +241,7 @@ def final_plot(history, runs, optimum, name, out):
     fig.suptitle(f"{name}: ant colony vs genetic algorithm, the same budget", color=INK,
                  x=0.01, ha="left")
     fig.tight_layout()
-    save(fig, out / f"final_{name}.png", dpi=120)
+    save(fig, out / numbered(f"final_{name}"), dpi=120)
 
 
 def diversity_plot(history, name, out):
@@ -243,7 +256,7 @@ def diversity_plot(history, name, out):
     log_x_ticks(ax)
     ax.legend(frameon=False)
     fig.tight_layout()
-    save(fig, out / f"diversity_{name}.png", dpi=120)
+    save(fig, out / numbered(f"diversity_{name}"), dpi=120)
 
 
 def final_tests(runs_by_instance):
@@ -295,6 +308,8 @@ def main():
     root = Path(args[0])
     out = root / "plots"
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.png"):
+        old.unlink()
     lines = ["# Task 3: ant colony vs genetic algorithm", "",
              "gap = (optimum - value) / optimum, %. Budget: 50 040 solutions per run.", ""]
     digits = {"gap": 3, "median_gap": 3, "best_gap": 3, "worst_gap": 3, "found_at": 0}

@@ -67,7 +67,8 @@ or run `Main` from the IDE (working directory = project root).
 `Main` solves the toy example, runs the experiments of task 3 on `mknap1-6` (n = 50, m = 5)
 and `mknapcb1-0` (n = 100, m = 5) and calls `scripts/plots3.py`. Results go to
 `results/zadanie-3/`: `tuning/<instance>/` and `final/<instance>/` (`history.csv`,
-`runs.csv`), `summary.md`, `plots/*.png`. About 12 minutes for 900 runs (12 threads).
+`runs.csv`), `summary.md` and `plots/01_*.png` … `07_*.png`, numbered in the order of the
+presentation. About 12 minutes for 900 runs (12 threads).
 
 `--zadanie-2` runs the experiments of task 2 instead (`results/zadanie-2/`,
 `scripts/plots2.py`, about 2 minutes); `--zadanie-1` those of task 1 (`results/`,
@@ -333,7 +334,7 @@ Gap, % (mean of 10 runs), `mknap1-6` (n = 50) / `mknapcb1-0` (n = 100); base in 
 | D: reinforces | **iteration best** / best so far / ranked | **0.31** / 0.08 / 0.44 | **0.14** / 0.55 / 0.22 |
 | G: best combination | α = 1, β = 1, k = 30, iteration best | 0.10 | 0.23 |
 
-![Tuning of the ant colony, n = 100](docs/images/zadanie-3/tuning_mknapcb1-0.png)
+![Tuning of the ant colony, n = 100](docs/images/zadanie-3/01_tuning_mknapcb1-0.png)
 
 The values were **not** taken as the best of every panel one by one: task 2 showed that the
 best values of single factors need not be the best together. Trying every combination of
@@ -363,7 +364,7 @@ So the tuning has two steps, the usual screening-then-design approach:
    ρ and τ_min were not tried together with the final α, β and k is a limitation: an
    interaction there is possible but, by the screening, small.
 
-![Series G: every combination of alpha, beta, k and who reinforces](docs/images/zadanie-3/tuning_grid.png)
+![Series G: every combination of alpha, beta, k and who reinforces](docs/images/zadanie-3/03_tuning_grid.png)
 
 "Best so far" (columns 1 and 3) wins almost every cell on n = 50 and loses almost every
 cell on n = 100: the small instance rewards greed, the large one punishes it. α = 0.5
@@ -409,13 +410,13 @@ lowest mean of both (red frame): α = 1, β = 1, k = 30, the best ant of the ite
 | n = 50 | < 0.0001 / < 0.0001 | 0.000016 | 0.000016 | 0.82 (large) |
 | n = 100 | < 0.0001 / 0.20 | < 10⁻⁶ | < 10⁻⁶ | 1.00 (large) |
 
-![ACO vs GA, n = 100](docs/images/zadanie-3/final_mknapcb1-0.png)
+![ACO vs GA, n = 100](docs/images/zadanie-3/04_final_mknapcb1-0.png)
 
-![ACO vs GA, n = 50](docs/images/zadanie-3/final_mknap1-6.png)
+![ACO vs GA, n = 50](docs/images/zadanie-3/05_final_mknap1-6.png)
 
-![Diversity of ACO and GA, n = 100](docs/images/zadanie-3/diversity_mknapcb1-0.png)
+![Diversity of ACO and GA, n = 100](docs/images/zadanie-3/06_diversity_mknapcb1-0.png)
 
-![Diversity of ACO and GA, n = 50](docs/images/zadanie-3/diversity_mknap1-6.png)
+![Diversity of ACO and GA, n = 50](docs/images/zadanie-3/07_diversity_mknap1-6.png)
 
 **The ant colony is better on both instances.** The difference is significant after the
 Holm correction. On n = 100 **every** run of ACO is better than **every** run of GA
