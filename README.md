@@ -335,10 +335,33 @@ Gap, % (mean of 10 runs), `mknap1-6` (n = 50) / `mknapcb1-0` (n = 100); base in 
 
 ![Tuning of the ant colony, n = 100](docs/images/zadanie-3/tuning_mknapcb1-0.png)
 
-The values were **not** taken as the best of every panel one by one. The series K–D show
-what each parameter does; the four on which the instances disagreed (α, β, k, who
-reinforces) were then tried in all 16 combinations (series G), with ρ and τ_min left at
-the base values, on which both instances agreed:
+The values were **not** taken as the best of every panel one by one: task 2 showed that the
+best values of single factors need not be the best together. Trying every combination of
+all six parameters is not practical either: 4⁵ · 3 = 3 072 configurations, 61 440 runs
+with 10 runs on 2 instances, about 6 hours on 12 threads, and with so many comparisons
+some configuration would win by chance (overfitting to two instances and ten seeds).
+
+So the tuning has two steps, the usual screening-then-design approach:
+
+1. **Screening (K–D):** one parameter at a time around the base, to see which parameters
+   matter. Range of the mean gap within each series:
+
+   | Parameter | n = 50 | n = 100 |
+   |---|---|---|
+   | α | 0.25 | **6.67** |
+   | β | 0.47 | **1.01** |
+   | τ_min / τ_max | 0.16 | 1.22 (only the clearly bad 0.1; 0–0.01 within 0.16) |
+   | who reinforces | 0.36 | 0.41 |
+   | k | 0.18 | 0.11 |
+   | ρ | 0.11 | **0.11** |
+
+2. **Combinations (G):** every combination of the parameters that either matter most (α,
+   β, who reinforces) or on which the two instances preferred different values (k), two
+   values each: 16 configurations. ρ has the smallest effect on both instances, so it
+   stays at the base 0.1; τ_min stays at 0.01, the best value on n = 100 and within the
+   spread of 10 runs on n = 50 (0.31 % vs 0.27 % for 0.1, which fails on n = 100). That
+   ρ and τ_min were not tried together with the final α, β and k is a limitation: an
+   interaction there is possible but, by the screening, small.
 
 ![Series G: every combination of alpha, beta, k and who reinforces](docs/images/zadanie-3/tuning_grid.png)
 
