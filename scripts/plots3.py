@@ -9,6 +9,8 @@ history.csv and runs.csv. Writes:
                                       parameter of the ant colony (log-log)
   plots/final_<instance>.png          ACO vs GA: convergence and the gap of every run
   plots/diversity_<instance>.png      ACO vs GA: how different the solutions are
+  plots/tuning_grid.png               series G: mean gap of every combination of alpha, beta,
+                                      k and who reinforces, per instance and both together
 The tests are explained in docs/statistics.md.
 
 Then all plots are shown in one window (arrow keys switch between them).
@@ -157,6 +159,42 @@ def tuning_plot(history, optimum, name, out):
     save(fig, out / f"tuning_{name}.png", dpi=120)
 
 
+def grid_heatmap(ranking, out):
+    """Series G as three heatmaps (n = 50, n = 100, mean of both): rows alpha x beta,
+    columns k x who reinforces, colour and number = mean gap, %. The chosen one is framed."""
+    columns = [name for name in ranking.columns if name not in ("label", "mean_gap", "rank")]
+    panels = columns + ["mean_gap"]
+    parsed = ranking["label"].str.extract(
+        r"a=(?P<alpha>[\d.]+) b=(?P<beta>[\d.]+) k=(?P<k>\d+) (?P<who>.+)")
+    data = pd.concat([parsed, ranking[panels]], axis=1)
+    data["row"] = "alpha=" + data["alpha"] + ", beta=" + data["beta"]
+    data["col"] = "k=" + data["k"] + "\n" + data["who"]
+    rows = sorted(data["row"].unique())
+    cols = sorted(data["col"].unique())
+    winner = data.loc[data["mean_gap"].idxmin()]
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.2 * len(panels), 4.6))
+    for ax, panel in zip(axes, panels):
+        grid = data.pivot(index="row", columns="col", values=panel).loc[rows, cols]
+        values = grid.to_numpy(dtype=float)
+        image = ax.imshow(np.log10(values), cmap="viridis_r", aspect="auto")
+        for i in range(len(rows)):
+            for j in range(len(cols)):
+                light = image.norm(np.log10(values[i, j])) > 0.55
+                ax.text(j, i, f"{values[i, j]:.2f}", ha="center", va="center", fontsize=11,
+                        color="white" if light else INK)
+        ax.add_patch(plt.Rectangle((cols.index(winner["col"]) - 0.5,
+                                    rows.index(winner["row"]) - 0.5), 1, 1, fill=False,
+                                   edgecolor="#e34948", linewidth=3))
+        ax.set_xticks(range(len(cols)), cols, fontsize=8)
+        ax.set_yticks(range(len(rows)), rows, fontsize=9)
+        title = "mean of both" if panel == "mean_gap" else panel
+        ax.set_title(f"{title}: mean gap, %", loc="left", color=INK)
+    fig.suptitle("Series G: every combination, 10 runs each; yellow = closer to the optimum, dark = further; "
+                 "red frame = chosen for the final", color=INK, x=0.01, ha="left")
+    fig.tight_layout()
+    save(fig, out / "tuning_grid.png", dpi=120)
+
+
 def final_plot(history, runs, optimum, name, out):
     fig, (left, right) = plt.subplots(1, 2, figsize=(14, 5.5),
                                       gridspec_kw={"width_ratios": [2.2, 1]})
@@ -287,6 +325,7 @@ def main():
                   "The first one goes to the final.", ""]
         lines += table(ranking, list(ranking.columns),
                        {col: 3 for col in ranking.columns}) + [""]
+        grid_heatmap(ranking, out)
     for directory in sorted((root / "final").glob("*/runs.csv")):
         name = directory.parent.name
         runs = pd.read_csv(directory)

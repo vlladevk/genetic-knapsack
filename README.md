@@ -335,6 +335,20 @@ Gap, % (mean of 10 runs), `mknap1-6` (n = 50) / `mknapcb1-0` (n = 100); base in 
 
 ![Tuning of the ant colony, n = 100](docs/images/zadanie-3/tuning_mknapcb1-0.png)
 
+The values were **not** taken as the best of every panel one by one. The series K–D show
+what each parameter does; the four on which the instances disagreed (α, β, k, who
+reinforces) were then tried in all 16 combinations (series G), with ρ and τ_min left at
+the base values, on which both instances agreed:
+
+![Series G: every combination of alpha, beta, k and who reinforces](docs/images/zadanie-3/tuning_grid.png)
+
+"Best so far" (columns 1 and 3) wins almost every cell on n = 50 and loses almost every
+cell on n = 100: the small instance rewards greed, the large one punishes it. α = 0.5
+(the two upper rows) is good on n = 50 and bad on n = 100 (1.2–4.2 %): too weak learning for
+the larger search space. The best cell of n = 50 (0.03 %) is 2.28 % on n = 100, and the best
+cell of n = 100 (0.14 %) is the worst on n = 50 (0.31 %). The final uses the cell with the
+lowest mean of both (red frame): α = 1, β = 1, k = 30, the best ant of the iteration.
+
 - **Pheromone matters most (α).** With α = 0 the ants do not learn: every iteration is a
   new random greedy construction, 6.8 % on n = 100. With α = 2 they learn too fast: the
   colony finds its best knapsack after ~8 000 solutions and stays there (0.83 %). α = 1
